@@ -1,0 +1,293 @@
+/**
+ * Monokai theme for reveal.js.
+ * Colors: monokai.sublime palette (#272822 bg, #f8f8f2 fg, monokai accents)
+ */
+section.has-light-background, section.has-light-background h1, section.has-light-background h2, section.has-light-background h3, section.has-light-background h4, section.has-light-background h5, section.has-light-background h6 {
+  color: #222;
+}
+
+/*********************************************
+ * GLOBAL STYLES
+ *********************************************/
+:root {
+  --r-background-color: #272822;
+  --r-main-font: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --r-main-font-size: 30px;
+  --r-main-color: #f8f8f2;
+  --r-block-margin: 16px;
+  --r-heading-margin: 0 0 14px 0;
+  --r-heading-font: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --r-heading-color: #f8f8f2;
+  --r-heading-line-height: 1.25;
+  --r-heading-letter-spacing: normal;
+  --r-heading-text-transform: none;
+  --r-heading-text-shadow: none;
+  --r-heading-font-weight: 700;
+  --r-heading1-text-shadow: none;
+  --r-heading1-size: 2.2em;
+  --r-heading2-size: 1.45em;
+  --r-heading3-size: 1.2em;
+  --r-heading4-size: 1em;
+  --r-code-font: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --r-link-color: #66d9ef;
+  --r-link-color-dark: rgb(74.46, 168.42, 190.87);
+  --r-link-color-hover: #a6e22e;
+  --r-selection-background-color: #f92672;
+  --r-selection-color: #f8f8f2;
+  --r-overlay-element-bg-color: 62, 61, 50;
+  --r-overlay-element-fg-color: 248, 248, 242;
+}
+
+.reveal-viewport {
+  background: #272822;
+  background-color: var(--r-background-color);
+}
+
+.reveal {
+  font-family: var(--r-main-font);
+  font-size: var(--r-main-font-size);
+  font-weight: normal;
+  color: var(--r-main-color);
+}
+
+.reveal ::selection {
+  color: var(--r-selection-color);
+  background: var(--r-selection-background-color);
+  text-shadow: none;
+}
+
+.reveal ::-moz-selection {
+  color: var(--r-selection-color);
+  background: var(--r-selection-background-color);
+  text-shadow: none;
+}
+
+.reveal .slides section,
+.reveal .slides section > section {
+  line-height: 1.35;
+  font-weight: inherit;
+}
+
+/*********************************************
+ * HEADINGS
+ *********************************************/
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4,
+.reveal h5,
+.reveal h6 {
+  margin: var(--r-heading-margin);
+  color: var(--r-heading-color);
+  font-family: var(--r-heading-font);
+  font-weight: var(--r-heading-font-weight);
+  line-height: var(--r-heading-line-height);
+  letter-spacing: var(--r-heading-letter-spacing);
+  text-transform: var(--r-heading-text-transform);
+  text-shadow: var(--r-heading-text-shadow);
+  word-wrap: break-word;
+}
+
+.reveal h1 {
+  font-size: var(--r-heading1-size);
+}
+
+.reveal h2 {
+  font-size: var(--r-heading2-size);
+}
+
+.reveal h3 {
+  font-size: var(--r-heading3-size);
+}
+
+.reveal h4 {
+  font-size: var(--r-heading4-size);
+}
+
+.reveal h1,
+.reveal h2 {
+  text-shadow: var(--r-heading1-text-shadow);
+}
+
+/*********************************************
+ * OTHER
+ *********************************************/
+.reveal p {
+  margin: var(--r-block-margin) 0;
+  line-height: 1.35;
+}
+
+.reveal a {
+  color: var(--r-link-color);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.reveal a:hover {
+  color: var(--r-link-color-hover);
+  text-shadow: none;
+  border: none;
+}
+
+.reveal strong {
+  color: #a6e22e;
+}
+
+.reveal em {
+  color: #e6db74;
+  font-style: italic;
+}
+
+.reveal blockquote {
+  margin: var(--r-block-margin) auto;
+  padding: 6px 24px;
+  border-left: 4px solid #fd971f;
+  background: rgba(62, 61, 50, 0.4);
+  color: var(--r-main-color);
+}
+
+.reveal ul,
+.reveal ol {
+  margin: 0 0 0 1.4em;
+}
+
+.reveal li {
+  margin: 8px 0;
+}
+
+.reveal .slides section .fragment {
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.2s ease;
+}
+
+.reveal .slides section .fragment.visible {
+  opacity: 1;
+  visibility: inherit;
+}
+
+.reveal .slides section .fragment.fade-out {
+  opacity: 1;
+  visibility: inherit;
+}
+
+.reveal .slides section .fragment.fade-out.current-fragment {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/*********************************************
+ * LINKS
+ *********************************************/
+.reveal a {
+  line-height: 1.3em;
+}
+
+/*********************************************
+ * NAV CONTROLS
+ *********************************************/
+.reveal .controls {
+  color: #66d9ef;
+}
+
+.reveal .controls .navigation:hover {
+  color: #a6e22e;
+}
+
+.reveal .progress {
+  background: rgba(117, 113, 94, 0.35);
+  color: #f92672;
+  height: 4px;
+}
+
+.reveal .progress span {
+  transition: width 800ms cubic-bezier(0.26, 0.86, 0.44, 0.985);
+}
+
+/*********************************************
+ * SLIDE NUMBER
+ *********************************************/
+.reveal .slide-number {
+  background-color: rgba(62, 61, 50, 0.8);
+  color: #e6db74;
+  font-size: 16px;
+}
+
+/*********************************************
+ * HIGHLIGHT / CODE
+ *********************************************/
+.reveal pre {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  border: 1px solid #3e3d32;
+  border-radius: 4px;
+}
+
+.reveal code {
+  font-family: var(--r-code-font);
+  text-transform: none;
+  tab-size: 2;
+}
+
+.reveal pre code {
+  padding: 14px 18px;
+  max-height: 560px;
+  overflow: visible;
+}
+
+/*********************************************
+ * TABLES
+ *********************************************/
+.reveal table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.reveal table th {
+  background: #3e3d32;
+  color: #f8f8f2;
+  border-bottom: 2px solid #75715e;
+  padding: 8px 16px;
+  text-align: left;
+}
+
+.reveal table td {
+  border-bottom: 1px solid #3e3d32;
+  padding: 8px 16px;
+}
+
+.reveal table tr:last-child td {
+  border-bottom: none;
+}
+
+/*********************************************
+ * RTL NAVIGATION (left = next section)
+ * reveal.css forces direction:rtl + sans-serif
+ * on .slides in rtl mode — restore LTR content.
+ *********************************************/
+.reveal.rtl .slides,
+.reveal.rtl .slides h1,
+.reveal.rtl .slides h2,
+.reveal.rtl .slides h3,
+.reveal.rtl .slides h4,
+.reveal.rtl .slides h5,
+.reveal.rtl .slides h6 {
+  direction: ltr !important;
+}
+
+.reveal.rtl .slides h1,
+.reveal.rtl .slides h2,
+.reveal.rtl .slides h3,
+.reveal.rtl .slides h4,
+.reveal.rtl .slides h5,
+.reveal.rtl .slides h6 {
+  font-family: var(--r-heading-font);
+}
+
+/*********************************************
+ * PRINT BACKGROUND
+ *********************************************/
+@media print {
+  .backgrounds {
+    background-color: var(--r-background-color);
+  }
+}

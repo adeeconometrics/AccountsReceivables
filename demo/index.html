@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parallelizing Agentic Workflows with Git Worktrees</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="reveal/dist/reveal.css">
+  <link rel="stylesheet" href="css/monokai.css">
+  <link rel="stylesheet" href="reveal/plugin/highlight/monokai.css">
+  <link rel="stylesheet" href="css/deck.css">
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+
+    <!-- ======================= TITLE ======================= -->
+    <section>
+      <h2>Parallelizing Agentic Workflows<br>with <span class="pink">Git Worktrees</span></h2>
+      <p class="dim" style="font-size:0.5em">worktrees as the substrate of parallel development</p>
+      <p class="dim" style="font-size:0.35em; margin-top:34px">working draft · follows <code>GitWorktrees.md</code></p>
+    </section>
+
+    <!-- ======================= SECTION 1 ======================= -->
+    <section>
+      <section>
+        <span class="kicker">Section 01</span>
+        <h1><span class="pink">Foundations</span></h1>
+        <p class="dim" style="font-size:0.5em">what a worktree actually is</p>
+        <p class="dim" style="font-size:0.4em; margin-top:40px">&#8595; explore</p>
+      </section>
+
+      <!-- 1.1 -->
+      <section>
+        <span class="kicker">1.1 · Mental model</span>
+        <h2>One repo, <span class="cyan">many checkouts</span></h2>
+        <div class="mermaid">
+flowchart LR
+    R["One repository<br/>(shared .git history)"]
+    M["main worktree<br/>branch: main"]
+    A["linked worktree A<br/>branch: feat/auth"]
+    B["linked worktree B<br/>branch: fix/login"]
+    R --> M
+    R --> A
+    R --> B
+        </div>
+        <div class="grid grid-3" style="font-size:0.5em; margin-top:10px">
+          <div class="card cyan"><span class="t">parallel branches</span>check out more than one branch at the same time</div>
+          <div class="card green"><span class="t">shared history</span>same repo — separate working files</div>
+          <div class="card orange"><span class="t">the analogy</span>one Google Doc, two tabs</div>
+        </div>
+      </section>
+
+      <!-- 1.2 -->
+      <section>
+        <span class="kicker">1.2 · Mechanism</span>
+        <h2>Anatomy of a worktree</h2>
+        <div class="mermaid">
+%%{init: {"flowchart": {"fontSize": 13}}}%%
+flowchart LR
+    subgraph MainWT["main worktree"]
+        F1["files (main)"]
+        GIT[".git/ directory"]
+    end
+    subgraph LinkA["linked worktree A"]
+        FA[".git file"]
+        F2["files (feat/auth)"]
+    end
+    subgraph LinkB["linked worktree B"]
+        FB[".git file"]
+        F3["files (fix/login)"]
+    end
+    subgraph Shared["shared — inside main .git"]
+        OBJ["objects · refs · config"]
+        MA["worktrees/A/<br/>HEAD · index"]
+        MB["worktrees/B/<br/>HEAD · index"]
+    end
+    F1 --> GIT
+    F2 --> FA
+    F3 --> FB
+    FA --> MA
+    FB --> MB
+    GIT --> OBJ
+    GIT --> MA
+    GIT --> MB
+        </div>
+        <div class="grid grid-3" style="font-size:0.5em; margin-top:10px">
+          <div class="card cyan"><span class="t">linked .git</span>a <em>file</em> → .git/worktrees/&lt;name&gt;</div>
+          <div class="card green"><span class="t">shared</span>objects · refs · config</div>
+          <div class="card orange"><span class="t">per-worktree</span>HEAD · index · reflogs</div>
+        </div>
+      </section>
+
+      <!-- 1.3 -->
+      <section>
+        <span class="kicker">1.3 · The one rule</span>
+        <h2>Isolation is <span class="pink">enforced</span></h2>
+        <p class="hero" style="font-size:0.85em">A branch can be checked out in only<br><span class="yellow">one worktree at a time</span></p>
+        <pre><code class="language-bash" data-trim data-noescape>git worktree add ../feature feat/auth
+# fatal: 'feat/auth' is already checked out at '../feature'</code></pre>
+        <p class="dim" style="font-size:0.45em">intentional safety — no branch can diverge across two live directories</p>
+      </section>
+    </section>
+
+    <!-- ======================= SECTION 2 ======================= -->
+    <section>
+      <section>
+        <span class="kicker">Section 02</span>
+        <h1>The developer <span class="pink">problem</span></h1>
+        <p class="dim" style="font-size:0.5em">one checkout = one serialized timeline</p>
+        <p class="dim" style="font-size:0.4em; margin-top:40px">&#8595; explore</p>
+      </section>
+
+      <!-- 2.1 -->
+      <section>
+        <span class="kicker">2.1 · Before worktrees</span>
+        <h2>The stash shuffle</h2>
+        <div class="mermaid">
+%%{init: {"gitGraph": {"rotateCommitLabel": false}}}%%
+gitGraph
+    commit id: "main v1.2"
+    branch refactor
+    checkout refactor
+    commit id: "mid-refactor"
+    checkout main
+    branch hotfix
+    checkout hotfix
+    commit id: "stash + switch"
+    commit id: "fix P0"
+    checkout main
+    merge hotfix id: "shipped"
+    checkout refactor
+    commit id: "pop → conflicts"
+    commit id: "re-orient"
+        </div>
+        <div class="grid grid-3" style="font-size:0.5em; margin-top:8px">
+          <div class="card cyan"><span class="t">serialized</span>stash → switch → fix → pop</div>
+          <div class="card orange"><span class="t">context tax</span>re-orientation on every return</div>
+          <div class="card purple"><span class="t">cache tax</span>builds &amp; installs redone per switch</div>
+        </div>
+      </section>
+
+      <!-- 2.2 -->
+      <section>
+        <span class="kicker">2.2 · Why branches weren't enough</span>
+        <h2>Two different questions</h2>
+        <div class="grid grid-2" style="font-size:0.55em">
+          <div class="card cyan"><span class="t">branch → which history?</span>a pointer to a line of commits — cheap to create, always one checkout</div>
+          <div class="card orange"><span class="t">worktree → what's on disk?</span>a second materialized snapshot of the repo — this is what was missing</div>
+        </div>
+        <div class="grid grid-4" style="font-size:0.48em; margin-top:14px">
+          <div class="card"><span class="t dim">context switching</span>stash/pop, lost momentum</div>
+          <div class="card"><span class="t dim">no side-by-side</span>two versions, two dep trees at once</div>
+          <div class="card"><span class="t dim">no local review</span>checking out a PR abandons your work</div>
+          <div class="card"><span class="t dim">conflicts on return</span>the longer away, the worse the pop</div>
+        </div>
+      </section>
+
+      <!-- 2.3 -->
+      <section>
+        <span class="kicker">2.3 · The worktree answer</span>
+        <h2>Same story, <span class="green">parallel lanes</span></h2>
+        <div class="mermaid">
+%%{init: {"gitGraph": {"rotateCommitLabel": false}}}%%
+gitGraph
+    commit id: "main v1.2"
+    branch refactor
+    checkout refactor
+    commit id: "refactor"
+    checkout main
+    branch hotfix
+    checkout hotfix
+    commit id: "hotfix: own tree"
+    commit id: "hotfix ships"
+    checkout main
+    merge hotfix id: "fast, no stash"
+    checkout refactor
+    commit id: "refactor continues"
+    commit id: "refactor done"
+    checkout main
+    merge refactor id: "lands later"
+        </div>
+        <p style="font-size:0.48em">no stash · no reload · no conflicts-on-return — <span class="yellow">the 5-minute rule:</span> stash for quick detours, worktrees for anything real</p>
+      </section>
+    </section>
+
+    <!-- ======================= SECTION 3 ======================= -->
+    <section>
+      <section>
+        <span class="kicker">Section 03</span>
+        <h1>When to use · <span class="pink">how to manage</span></h1>
+        <p class="dim" style="font-size:0.5em">the lifecycle: create → work → integrate → clean</p>
+        <p class="dim" style="font-size:0.4em; margin-top:40px">&#8595; explore</p>
+      </section>
+
+      <!-- 3.1 -->
+      <section>
+        <span class="kicker">3.1 · When to reach for them</span>
+        <h2>Worktree use cases</h2>
+        <div class="grid grid-3" style="font-size:0.5em">
+          <div class="card pink"><span class="t">hotfix lane</span>a clean production tree, always on standby</div>
+          <div class="card cyan"><span class="t">parallel features</span>disjoint areas of the codebase</div>
+          <div class="card green"><span class="t">PR review</span><code>git worktree add --detach ../review &lt;ref&gt;</code></div>
+          <div class="card yellow"><span class="t">side-by-side deps</span>lib v1 in tree A, v2 in tree B — compare</div>
+          <div class="card orange"><span class="t">spikes</span>throwaway detached trees, <code>rm -rf</code> freely</div>
+          <div class="card purple"><span class="t">clean test runs</span>CI-style verification while your tree stays dirty</div>
+        </div>
+      </section>
+
+      <!-- 3.2 -->
+      <section>
+        <span class="kicker">3.2 · Layouts</span>
+        <h2>Two patterns, pick one</h2>
+        <div class="split" style="font-size:0.55em">
+          <div>
+            <pre><code class="language-bash" data-trim>A · sibling directories
+/projects/
+├── my-app/            main
+├── my-app-feat-auth/  feat/auth
+└── my-app-fix-login/  fix/login</code></pre>
+          </div>
+          <div>
+            <pre><code class="language-bash" data-trim>B · trees/ inside the repo
+my-app/
+├── src/
+├── .git/
+└── trees/      ← .gitignore!
+    ├── feat-auth/
+    └── fix-login/</code></pre>
+          </div>
+        </div>
+        <p style="font-size:0.45em"><span class="orange">watch out:</span> <code>.env</code> is untracked → copy, symlink, or <code>.worktreeinclude</code></p>
+      </section>
+
+      <!-- 3.3 -->
+      <section>
+        <span class="kicker">3.3 · Lifecycle</span>
+        <h2>Create → work → integrate → clean</h2>
+        <div class="mermaid">
+%%{init: {"flowchart": {"fontSize": 14}}}%%
+flowchart LR
+    A["ADD<br/>worktree add ../x -b feat/y"]
+    B["WORK<br/>cd ../x · commit · test"]
+    C["INTEGRATE<br/>push · PR · merge"]
+    D["CLEAN<br/>worktree remove · branch -d"]
+    A --> B --> C --> D
+        </div>
+        <div class="grid grid-3" style="font-size:0.5em; margin-top:8px">
+          <div class="card green"><span class="t">remove</span>only clean trees — <code>-f</code> is a warning</div>
+          <div class="card yellow"><span class="t">prune</span>clears metadata after manual <code>rm -rf</code></div>
+          <div class="card cyan"><span class="t">lock</span><code>git worktree lock ../x --reason "…"</code></div>
+        </div>
+      </section>
+
+      <!-- 3.4 -->
+      <section>
+        <span class="kicker">3.4 · Merge strategies</span>
+        <h2>Converging parallel branches</h2>
+        <table style="font-size:0.45em">
+          <thead>
+            <tr><th>Strategy</th><th>Command</th><th>When</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="pink">squash merge</td><td><code>git merge --squash feat/x</code></td><td><strong>default for agent work</strong> — one clean commit</td></tr>
+            <tr><td class="cyan">rebase + ff</td><td><code>rebase main</code> → <code>merge --ff-only</code></td><td>commits already clean &amp; meaningful</td></tr>
+            <tr><td class="green">merge commit</td><td><code>git merge feat/x</code></td><td>big units, branch-level traceability</td></tr>
+          </tbody>
+        </table>
+        <p class="dim" style="font-size:0.42em">agents leave exploratory trails — the mainline usually wants squash</p>
+      </section>
+    </section>
+
+    <!-- ======================= SECTION 4 ======================= -->
+    <section>
+      <section>
+        <span class="kicker">Section 04</span>
+        <h1>Agents: worktrees as <span class="pink">substrate</span></h1>
+        <p class="dim" style="font-size:0.5em">parallel agentic development, orchestrated</p>
+        <p class="dim" style="font-size:0.4em; margin-top:40px">&#8595; explore</p>
+      </section>
+
+      <!-- 4.1 -->
+      <section>
+        <span class="kicker">4.1 · Why agents changed the equation</span>
+        <h2>One checkout + two agents = chaos</h2>
+        <div class="grid grid-3" style="font-size:0.5em">
+          <div class="card cyan"><span class="t">sequential default</span>one agent · one branch · one task — you wait</div>
+          <div class="card orange"><span class="t">crossfighting</span>A edits what B just read; B runs what A just deleted</div>
+          <div class="card pink"><span class="t">context pollution</span>files morph under a live agent → its context window lies</div>
+        </div>
+        <p style="font-size:0.5em; margin-top:16px">filesystem isolation = an agent reasons about a <span class="green">stable world</span></p>
+      </section>
+
+      <!-- 4.2 -->
+      <section>
+        <span class="kicker">4.2 · The harness model</span>
+        <h2>Five pillars of parallel agentic dev</h2>
+        <div class="pillars">
+          <span class="pillar"><span class="n">1</span> isolated setup</span>
+          <span class="pillar"><span class="n">2</span> decompose &amp; map files</span>
+          <span class="pillar"><span class="n">3</span> shared context, not state</span>
+          <span class="pillar"><span class="n">4</span> integration protocol</span>
+          <span class="pillar"><span class="n">5</span> monitor &amp; intervene</span>
+        </div>
+        <div class="mermaid">
+%%{init: {"flowchart": {"fontSize": 13}}}%%
+flowchart TB
+    O["Orchestrator<br/>AGENTS.md · file map · exit criteria"]
+    O -->|"explore A: src/cache/*"| WA["Worktree A · Agent A"]
+    O -->|"explore B: src/cache/*"| WB["Worktree B · Agent B"]
+    O -->|"hotfix: src/payments/*"| WC["Worktree C · Agent C"]
+    WA --> R["review + CI per branch"]
+    WB --> R
+    WC --> R
+    R -->|"squash winners"| M["main"]
+    M -.->|"refresh base"| O
+    R -.->|"losers"| D["archive / discard"]
+        </div>
+      </section>
+
+      <!-- 4.3 -->
+      <section>
+        <span class="kicker">4.3 · Scenario 1</span>
+        <h2>Exploring multiple <span class="green">solutions in parallel</span></h2>
+        <div class="mermaid">
+%%{init: {"gitGraph": {"rotateCommitLabel": false}}}%%
+gitGraph
+    commit id: "baseline"
+    branch agent-a
+    branch agent-b
+    branch agent-c
+    checkout agent-a
+    commit id: "A: approach 1"
+    commit id: "A: tests green"
+    checkout agent-b
+    commit id: "B: approach 2"
+    commit id: "B: tests green"
+    checkout agent-c
+    commit id: "C: approach 3"
+    commit id: "C: fails spec"
+    checkout main
+    merge agent-a
+    merge agent-b
+        </div>
+        <div class="grid grid-3" style="font-size:0.5em; margin-top:8px">
+          <div class="card cyan"><span class="t">same baseline</span>every agent branches from the same commit</div>
+          <div class="card green"><span class="t">acceptance criteria</span>define "done" before agents start</div>
+          <div class="card orange"><span class="t">you judge</span>agents propose — you pick by evidence</div>
+        </div>
+      </section>
+
+      <!-- 4.4 -->
+      <section>
+        <span class="kicker">4.4 · Scenario 2</span>
+        <h2>Delegating independent <span class="cyan">workstreams</span></h2>
+        <div class="mermaid">
+%%{init: {"flowchart": {"fontSize": 14}}}%%
+flowchart LR
+    W1["feat/auth<br/>src/auth/*"] --> M["main"]
+    W2["feat/api<br/>src/routes/*"] --> M
+    W3["fix/db-perf<br/>src/db/*"] --> M
+    W4["refactor/types<br/>src/types/*"] --> M
+        </div>
+        <div class="grid grid-3" style="font-size:0.5em; margin-top:8px">
+          <div class="card pink"><span class="t">file ownership</span>disjoint files — a constraint, not a suggestion</div>
+          <div class="card cyan"><span class="t">shared context</span>AGENTS.md shared; files never shared</div>
+          <div class="card green"><span class="t">PR per agent</span>dependent tasks merge after their base</div>
+        </div>
+      </section>
+
+      <!-- 4.5 -->
+      <section>
+        <span class="kicker">4.5 · More scenarios</span>
+        <h2>Where else it shines</h2>
+        <div class="grid grid-3" style="font-size:0.46em">
+          <div class="card"><span class="t cyan">bug triage farm</span>repro + bisect, one agent per bug</div>
+          <div class="card"><span class="t cyan">test hardening</span>test agent beside the feature agent</div>
+          <div class="card"><span class="t cyan">dependency matrix</span>one agent per major version</div>
+          <div class="card"><span class="t cyan">refactor + validation</span>a reviewer who never read the diff</div>
+          <div class="card"><span class="t cyan">docs / changelog</span>zero risk to in-flight code</div>
+          <div class="card"><span class="t cyan">spike lanes</span><code>--detach</code>, break things freely</div>
+          <div class="card"><span class="t cyan">hotfix lane</span>dedicated tree, hotfix agents only</div>
+          <div class="card"><span class="t cyan">conflict resolution</span>"read git status, resolve the merge"</div>
+          <div class="card"><span class="t cyan">benchmark arenas</span>same goal, different strategies</div>
+        </div>
+      </section>
+
+      <!-- 4.6 -->
+      <section>
+        <span class="kicker">4.6 · Tooling today</span>
+        <h2>First-class in agent CLIs</h2>
+        <pre><code class="language-bash" data-trim>claude --worktree feat-auth
+# creates .claude/worktrees/feat-auth/ + branch, starts session inside</code></pre>
+        <div class="grid grid-2" style="font-size:0.5em; margin-top:12px">
+          <div class="card green"><span class="t">subagent isolation</span><code>isolation: worktree</code> → own temp tree, auto-swept</div>
+          <div class="card yellow"><span class="t">.worktreeinclude</span>copies <code>.env</code>-type files into new trees</div>
+          <div class="card cyan"><span class="t">baseRef: fresh | head</span>branch from remote main, or from your in-progress work</div>
+          <div class="card orange"><span class="t">enforced isolation</span>edits &amp; git commands blocked from reaching main checkout</div>
+        </div>
+        <p style="font-size:0.45em; margin-top:10px">a worktree is just a directory — <span class="green">any agent CLI works</span></p>
+      </section>
+
+      <!-- 4.7 -->
+      <section>
+        <span class="kicker">4.7 · Convergence</span>
+        <h2>The maestro playbook</h2>
+        <div class="steps" style="width:70%">
+          <div class="step"><span class="n">1</span>review every branch — CI per PR</div>
+          <div class="step"><span class="n">2</span>pick the strategy — <span class="pink">squash</span> for agent trails</div>
+          <div class="step"><span class="n">3</span>resolve conflicts deliberately</div>
+          <div class="step"><span class="n">4</span>clean up — <code>remove · branch -d · prune</code></div>
+          <div class="step"><span class="n">5</span>refresh baseline — next batch branches from <em>new</em> main</div>
+        </div>
+      </section>
+
+      <!-- 4.8 -->
+      <section>
+        <span class="kicker">4.8 · Agent risks</span>
+        <h2>Name the failure modes</h2>
+        <div class="grid grid-4" style="font-size:0.48em">
+          <div class="card orange"><span class="t">context drift</span>agents share no memory → update AGENTS.md as decisions land</div>
+          <div class="card orange"><span class="t">shared lock files</span>symlinked node_modules + concurrent installs = corruption</div>
+          <div class="card orange"><span class="t">duplicated effort</span>only parallelize genuinely uncertain decisions</div>
+          <div class="card orange"><span class="t">no exit criteria</span>define "done" in the initial prompt</div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ======================= SECTION 5 ======================= -->
+    <section>
+      <section>
+        <span class="kicker">Section 05</span>
+        <h1>When worktrees are <span class="pink">NOT</span> the best</h1>
+        <p class="dim" style="font-size:0.5em">parallelism isn't free</p>
+        <p class="dim" style="font-size:0.4em; margin-top:40px">&#8595; explore</p>
+      </section>
+
+      <!-- 5.1 -->
+      <section>
+        <span class="kicker">5.1 · Decision tree</span>
+        <h2>Should I use a worktree?</h2>
+        <div class="mermaid">
+%%{init: {"flowchart": {"fontSize": 14}}}%%
+flowchart TD
+    Q1{"multiple branches<br/>live at once?"}
+    Q1 -->|"no"| N1["one checkout — worktree adds cost"]
+    Q1 -->|"yes"| Q2{"tasks overlap<br/>the same files?"}
+    Q2 -->|"yes"| N2["sequence them · assign ownership<br/>budget for conflicts"]
+    Q2 -->|"no"| Q3{"can you pay the<br/>per-checkout tax?"}
+    Q3 -->|"yes"| G["GO: one worktree per task"]
+    Q3 -->|"no"| N3["stash · clones · containers"]
+        </div>
+      </section>
+
+      <!-- 5.2 -->
+      <section>
+        <span class="kicker">5.2 · Cases against</span>
+        <h2>Know the costs</h2>
+        <div class="grid grid-3" style="font-size:0.44em">
+          <div class="card pink"><span class="t">overlapping files</span>conflicts postponed, not removed</div>
+          <div class="card"><span class="t dim">must land together</span>one atomic change — don't split it</div>
+          <div class="card"><span class="t dim">sequential deps</span>no real parallelism</div>
+          <div class="card yellow"><span class="t">disk tax</span>node_modules per tree, builds per tree</div>
+          <div class="card yellow"><span class="t">ports &amp; servers</span>five dev servers, one port → collision</div>
+          <div class="card yellow"><span class="t">.env sync</span>untracked → copy / symlink / include</div>
+          <div class="card"><span class="t dim">submodules</span>git docs: "support is incomplete"</div>
+          <div class="card"><span class="t dim">sprawl</span>mental overhead outgrows the gains</div>
+          <div class="card"><span class="t dim">tiny tasks</span>stash is fine — under 5 minutes</div>
+        </div>
+      </section>
+
+      <!-- 5.3 -->
+      <section>
+        <span class="kicker">5.3 · Alternatives</span>
+        <h2>When something else wins</h2>
+        <table style="font-size:0.45em">
+          <thead>
+            <tr><th>instead of worktrees</th><th>when it wins</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="cyan">stash / single checkout</td><td>quick detours, rare interruptions</td></tr>
+            <tr><td class="cyan">multiple clones</td><td>independent .git, remotes, credentials</td></tr>
+            <tr><td class="cyan">containers / CI runners</td><td>isolation beyond the filesystem (OS, network, DB)</td></tr>
+            <tr><td class="cyan">in-session subagents</td><td>parallelism inside one bounded context</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+
+    <!-- ======================= SECTION 6 ======================= -->
+    <section>
+      <section>
+        <span class="kicker">Section 06</span>
+        <h1><span class="pink">Wrap-up</span></h1>
+        <p class="dim" style="font-size:0.5em">mental model · cheat sheet · takeaways</p>
+        <p class="dim" style="font-size:0.4em; margin-top:40px">&#8595; explore</p>
+      </section>
+
+      <!-- 6.1 -->
+      <section>
+        <span class="kicker">6.1 · The mental model</span>
+        <p class="hero">
+          <span class="quotemark">remember</span>
+          Switch contexts by <span class="green">cd</span>,<br>not by <span class="pink">checkout</span>.
+        </p>
+        <p style="font-size:0.5em" class="dim">a worktree is a cheap, disposable context — for humans it ends the stash shuffle; for agents it is a stable world</p>
+      </section>
+
+      <!-- 6.2 -->
+      <section>
+        <span class="kicker">6.2 · Cheat sheet</span>
+        <h2>Commands</h2>
+        <table class="cmds">
+          <tbody>
+            <tr><td><code>git worktree add ../x -b feat/y</code></td><td class="dim">new branch, new tree</td></tr>
+            <tr><td><code>git worktree add ../x feat/y</code></td><td class="dim">existing branch, new tree</td></tr>
+            <tr><td><code>git worktree add --detach ../x &lt;ref&gt;</code></td><td class="dim">review / spike tree</td></tr>
+            <tr><td><code>git worktree list</code></td><td class="dim">all trees + state (locked / prunable)</td></tr>
+            <tr><td><code>git worktree remove ../x</code></td><td class="dim">clean trees only</td></tr>
+            <tr><td><code>git worktree prune</code></td><td class="dim">after manual deletes</td></tr>
+            <tr><td><code>git worktree lock ../x --reason "…"</code></td><td class="dim">pin a tree</td></tr>
+            <tr><td><code>git worktree repair</code></td><td class="dim">re-link after moving the repo</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 6.3 -->
+      <section>
+        <span class="kicker">6.3 · Takeaways</span>
+        <h2>What to remember</h2>
+        <ol style="font-size:0.5em; width:75%">
+          <li><span class="cyan">multiple checkouts, one repo</span> — isolated files, shared history</li>
+          <li>solved human context switching — <span class="orange">agents made it essential</span></li>
+          <li>one worktree per agent = <span class="green">no crossfighting, no context pollution</span></li>
+          <li>parallel exploration &amp; workstreams — <span class="pink">sequence anything that overlaps files</span></li>
+          <li>know the tax — and <span class="yellow">clean up</span> when you're done</li>
+        </ol>
+      </section>
+
+      <!-- 6.4 -->
+      <section>
+        <span class="kicker">6.4 · Sources</span>
+        <h2>Further reading</h2>
+        <ul class="srcs">
+          <li><span class="orange">git-worktree docs</span> — git-scm.com/docs/git-worktree</li>
+          <li><span class="orange">Claude Code worktrees</span> — code.claude.com/docs/en/worktrees</li>
+          <li><span class="orange">Ultimate Guide to Git Worktrees</span> — williamspurlock.com/blog/git-worktrees-ai-agents</li>
+          <li><span class="orange">worktree for parallel AI agents</span> — sonim1.com/en/blog/git-worktree-for-parallel-ai-agents</li>
+          <li><span class="orange">Parallel Agentic Development playbook</span> — mindstudio.ai/blog/parallel-agentic-development-git-worktrees</li>
+        </ul>
+        <p class="dim" style="font-size:0.35em; margin-top:20px">deck: reveal.js 5.2.1 · mermaid 10.9 · monokai theme — locally vendored, works offline &amp; from file://</p>
+      </section>
+    </section>
+
+  </div>
+</div>
+
+<div class="hint"><span class="hint-key">&#8595;</span> explore section &nbsp;·&nbsp; <span class="hint-key">&#8592;</span> next section</div>
+
+<script src="vendor/mermaid.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="reveal/dist/reveal.js"></script>
+<script>
+  const MM_CONFIG = {
+    startOnLoad: false,
+    securityLevel: 'loose',
+    theme: 'base',
+    themeVariables: {
+      background: '#272822',
+      darkMode: true,
+      primaryColor: '#3e3d32',
+      primaryTextColor: '#f8f8f2',
+      primaryBorderColor: '#fd971f',
+      lineColor: '#75715e',
+      secondaryColor: '#2f2f28',
+      tertiaryColor: '#1e1f1c',
+      textColor: '#f8f8f2',
+      noteBkgColor: '#3e3d32',
+      noteTextColor: '#f8f8f2',
+      noteBorderColor: '#75715e',
+      clusterBkg: '#2f2f28',
+      clusterBorder: '#75715e',
+      edgeLabelBackground: '#3e3d32',
+      edgeLabelColor: '#e6db74',
+      fontSize: '15px',
+      fontFamily: 'Menlo, Consolas, monospace',
+      git0: '#f92672',
+      git1: '#a6e22e',
+      git2: '#66d9ef',
+      git3: '#fd971f',
+      git4: '#ae81ff',
+      git5: '#e6db74',
+      branchLabelColor: '#f8f8f2',
+      commitLabelColor: '#f8f8f2',
+      commitLabelBackground: '#3e3d32',
+      commitLabelFontSize: '13px',
+      tagLabelColor: '#272822',
+      tagLabelBackground: '#e6db74',
+      tagLabelBorder: '#e6db74'
+    },
+    gitGraph: {
+      rotateCommitLabel: false,
+      mainBranchName: 'main',
+      showCommitLabel: true
+    },
+    flowchart: {
+      curve: 'basis',
+      padding: 10
+    }
+  };
+  mermaid.initialize(MM_CONFIG);
+
+  Reveal.initialize({
+    hash: true,
+    width: 1280,
+    height: 720,
+    margin: 0.05,
+    controls: true,
+    progress: true,
+    slideNumber: 'c/t',
+    transition: 'slide',
+    rtl: true,
+    plugins: []
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown') return;
+    const st = Reveal.getState();
+    const stack = document.querySelectorAll('.slides > section')[st.indexh];
+    const verts = stack ? Array.from(stack.querySelectorAll(':scope > section')) : [];
+    if (!verts.length || st.indexv >= verts.length - 1) {
+      e.stopPropagation();
+      e.preventDefault();
+      Reveal.left();
+    }
+  }, true);
+
+  const renderMermaid = () => {
+    const nodes = Array.from(document.querySelectorAll('section.present .mermaid:not([data-mm])'));
+    if (!nodes.length) return;
+    nodes.forEach(n => n.setAttribute('data-mm', '1'));
+    mermaid.run({ nodes }).catch(e => console.error('mermaid render error:', e));
+  };
+
+  Reveal.on('ready', () => {
+    if (window.hljs) hljs.highlightAll();
+    renderMermaid();
+  });
+  Reveal.on('slidechanged', renderMermaid);
+</script>
+
+</body>
+</html>
