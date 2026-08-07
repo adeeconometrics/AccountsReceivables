@@ -70,19 +70,19 @@ def get_aging_report_pdf(
     as_of: Optional[date] = None,
     session: Session = Depends(get_session),
 ) -> Response:
-    """Return the aging report as a PDF document."""
+    """Return the aging report as a PDF document (inline so the browser renders it)."""
     report = compute_aging(session, as_of or date.today())
     content = render_aging_pdf(report)
     return Response(
         content=content,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="aging_{report.as_of}.pdf"'},
+        headers={"Content-Disposition": f'inline; filename="aging_{report.as_of}.pdf"'},
     )
 
 
 @router.get("/invoices/{invoice_id}/pdf")
 def get_invoice_pdf(invoice_id: str, session: Session = Depends(get_session)) -> Response:
-    """Return a sales invoice as a PDF document."""
+    """Return a sales invoice as a PDF document (inline so the browser renders it)."""
     invoice = session.get(Invoice, invoice_id)
     if invoice is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
@@ -90,13 +90,13 @@ def get_invoice_pdf(invoice_id: str, session: Session = Depends(get_session)) ->
     return Response(
         content=content,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{invoice.invoice_number}.pdf"'},
+        headers={"Content-Disposition": f'inline; filename="{invoice.invoice_number}.pdf"'},
     )
 
 
 @router.get("/credit_memos/{credit_memo_id}/pdf")
 def get_credit_memo_pdf(credit_memo_id: str, session: Session = Depends(get_session)) -> Response:
-    """Return a credit memo as a PDF document."""
+    """Return a credit memo as a PDF document (inline so the browser renders it)."""
     memo = session.get(CreditMemo, credit_memo_id)
     if memo is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Credit memo not found")
@@ -104,5 +104,5 @@ def get_credit_memo_pdf(credit_memo_id: str, session: Session = Depends(get_sess
     return Response(
         content=content,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{memo.credit_memo_number}.pdf"'},
+        headers={"Content-Disposition": f'inline; filename="{memo.credit_memo_number}.pdf"'},
     )
