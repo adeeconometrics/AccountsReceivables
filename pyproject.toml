@@ -1,0 +1,37 @@
+[project]
+name = "ArWorktreeDemo"
+version = "0.1.0"
+description = "Accounts Receivable ERP module demo - git worktree showcase"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "sqlmodel==0.0.38",
+    "fpdf2>=2.8.7",
+    "pydantic",
+    "faker",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "pytest-cov>=4.0.0",
+    "ruff>=0.0.270",
+    "httpx>=0.28.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+markers = [
+    "unit: marks tests as unit tests (deselect with '-m \"not unit\"')",
+    "api: marks tests as API tests (deselect with '-m \"not api\"')",
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
+addopts = "-v --strict-markers --tb=short -q"
+
+[tool.ruff]
+extend = "ruff.toml"

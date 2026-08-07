@@ -1,0 +1,103 @@
+# ============================================================================
+# RUFF CONFIGURATION
+# Follows the standards set in the TiezAccountingWebApp repository.
+# ============================================================================
+
+# Target Python version
+target-version = "py312"
+
+# Line length
+line-length = 100
+
+# Exclude standard directories and patterns
+exclude = [
+    ".git",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+    "*.egg-info",
+    ".pytest_cache",
+    ".mypy_cache",
+    "node_modules",
+]
+
+respect-gitignore = true
+
+[lint]
+select = [
+    "F",   # Pyflakes: undefined names, unused imports
+    "E",   # PEP 8 errors
+    "W",   # PEP 8 warnings
+    "I",   # isort: import ordering
+    "N",   # pep8-naming
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "A",   # flake8-builtins
+    "C4",  # flake8-comprehensions
+]
+
+ignore = [
+    "W291",  # Trailing whitespace (formatter-managed)
+    "W293",  # Blank line contains whitespace (formatter-managed)
+    "D100",  # Missing docstring in public module
+    "E501",  # Line too long (handled by line-length setting)
+    "W505",  # Doc line too long
+    "D102",  # Missing docstring in public method
+    "D103",  # Missing docstring in public function
+    "D104",  # Missing docstring in public package
+]
+
+extend-ignore = [
+    # Keep pre-3.10 union type syntax: Optional[X] over X | None
+    "UP006",  # Use `list[X]` instead of `List[X]`
+    "UP007",  # Use `X | Y` instead of `Union[X, Y]`
+    "UP045",  # Use `X | None` instead of `Optional[X]`
+]
+
+[lint.pep8-naming]
+extend-ignore-names = ["i", "j", "k", "ex", "Run", "_", "x", "y", "z"]
+
+[lint.isort]
+force-sort-within-sections = true
+known-first-party = ["src", "tests"]
+known-third-party = [
+    "fastapi",
+    "uvicorn",
+    "sqlmodel",
+    "pydantic",
+    "pytest",
+    "fpdf",
+]
+combine-as-imports = true
+split-on-trailing-comma = true
+
+[lint.flake8-bugbear]
+extend-immutable-calls = [
+    "pydantic.Field",
+    "fastapi.Depends",
+    "fastapi.Query",
+    "typer.Option",
+]
+
+[lint.pyupgrade]
+keep-runtime-typing = true
+
+[lint.pylint]
+max-args = 5
+max-branches = 12
+max-locals = 15
+max-statements = 50
+max-returns = 6
+max-nested-blocks = 5
+max-public-methods = 20
+
+[format]
+indent-style = "space"
+line-ending = "lf"
+quote-style = "double"
+skip-magic-trailing-comma = false
+
+[lint.per-file-ignores]
+"tests/**" = ["F401", "D", "B008"]
+"**/__init__.py" = ["F401", "D100"]
