@@ -80,3 +80,82 @@ async function runAction(handler) {
 function statusBadge(status) {
   return `<span class="status-badge ${status}">${status.replace("_", " ")}</span>`;
 }
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Render a PDF blob inline in the shared #pdfViewerModal.
+ * Falls back to download if the modal is not present on the page.
+ * Blob URLs render reliably in Chrome's PDF viewer and carry no
+ * X-Frame-Options headers that could block the preview.
+ */
+function renderPdfInModal(blob, filename) {
+  const modalEl = document.getElementById("pdfViewerModal");
+  const bodyEl = document.getElementById("pdfPreviewContainer");
+
+  if (!modalEl || !bodyEl || typeof modalEl.showModal !== "function") {
+    downloadBlob(blob, filename);
+    return;
+  }
+
+  const blobUrl = URL.createObjectURL(blob);
+  const titleEl = document.getElementById("pdfViewerTitle");
+  if (titleEl) titleEl.textContent = filename;
+
+  bodyEl.innerHTML = `
+    <div class="pdf-embed">
+      <embed src="${blobUrl}" type="application/pdf" width="100%" height="100%" />
+    </div>`;
+
+  const downloadBtn = document.getElementById("downloadPdfBtn");
+  if (downloadBtn) {
+    downloadBtn.onclick = () => downloadBlob(blob, filename);
+  }
+
+  modalEl.querySelectorAll("[data-pdf-close]").forEach((button) => {
+    button.addEventListener("click", () => modalEl.close());
+  });
+  modalEl.addEventListener(
+    "close",
+    () => {
+      URL.revokeObjectURL(blobUrl);
+      if (titleEl) titleEl.textContent = "PDF Preview";
+    },
+    { once: true }
+  );
+
+  modalEl.showModal();
+}
+
+async function _downloadPDFReport(url, filename) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${url}`);
+  } catch (error) {
+    console.error("Network error:", error);
+    throw new Error("Network error — is the API running?");
+  }
+
+  if (!response.ok) {
+    let detail = response.statusText;
+    try {
+      const err = await response.json();
+      detail = err.detail || detail;
+    } catch {
+      // non-JSON error body
+    }
+    throw new Error(`Failed to generate report (${response.status}): ${detail}`);
+  }
+
+  const blob = await response.blob();
+  renderPdfInModal(blob, filename);
+}

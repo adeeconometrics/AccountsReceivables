@@ -7,7 +7,6 @@ function todayIso() {
 async function loadAging() {
   const asOf = document.getElementById("aging-asof").value || todayIso();
   const report = await apiRequest(`/reports/aging?as_of=${asOf}`);
-  document.getElementById("aging-pdf").href = `/api/v1/reports/aging/pdf?as_of=${asOf}`;
 
   const summaryBody = document.querySelector("#aging-summary-table tbody");
   summaryBody.innerHTML = report.customer_summaries
@@ -55,6 +54,13 @@ async function loadAging() {
 
 document.getElementById("aging-refresh").addEventListener("click", () =>
   runAction(loadAging)
+);
+
+document.getElementById("aging-pdf").addEventListener("click", () =>
+  runAction(async () => {
+    const asOf = document.getElementById("aging-asof").value || todayIso();
+    await _downloadPDFReport(`/reports/aging/pdf?as_of=${asOf}`, `aging_${asOf}.pdf`);
+  })
 );
 
 runAction(loadAging);

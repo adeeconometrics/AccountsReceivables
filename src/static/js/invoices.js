@@ -51,7 +51,7 @@ async function loadInvoices() {
         );
       }
       actions.push(
-        `<a class="btn small" href="/api/v1/invoices/${invoice.id}/pdf" target="_blank">PDF</a>`
+        `<button class="btn small" data-action="pdf" data-id="${invoice.id}" data-name="${invoice.invoice_number}">PDF</button>`
       );
       return `
       <tr>
@@ -70,6 +70,13 @@ async function loadInvoices() {
   tbody.querySelectorAll("[data-action]").forEach((button) => {
     button.addEventListener("click", async () => {
       await runAction(async () => {
+        if (button.dataset.action === "pdf") {
+          await _downloadPDFReport(
+            `/invoices/${button.dataset.id}/pdf`,
+            `${button.dataset.name}.pdf`
+          );
+          return;
+        }
         await apiRequest(`/invoices/${button.dataset.id}/${button.dataset.action}`, "POST");
         toast(`Invoice ${button.dataset.action}d`);
         await loadInvoices();

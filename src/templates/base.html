@@ -24,6 +24,19 @@
     <div id="toast" class="toast" hidden></div>
     {% block content %}{% endblock %}
   </main>
+  <dialog class="pdf-viewer" id="pdfViewerModal">
+    <div class="pdf-viewer-header">
+      <h2 id="pdfViewerTitle">PDF Preview</h2>
+      <button type="button" class="btn small" data-pdf-close>✕</button>
+    </div>
+    <div class="pdf-viewer-body" id="pdfPreviewContainer">
+      <!-- PDF preview rendered here -->
+    </div>
+    <div class="pdf-viewer-footer">
+      <button type="button" class="btn" data-pdf-close>Close</button>
+      <button type="button" class="btn primary" id="downloadPdfBtn">Download PDF</button>
+    </div>
+  </dialog>
   <script src="/static/js/api-service.js"></script>
   {% block scripts %}{% endblock %}
 </body>
