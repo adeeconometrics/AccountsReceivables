@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src import models  # noqa: F401
+from src.api.v1 import router as v1_router
 from src.db import init_db
 
 
@@ -37,6 +38,8 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "Accept"],
     )
+
+    app.include_router(v1_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

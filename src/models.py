@@ -12,7 +12,12 @@ from uuid import uuid4
 from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
-from src.dataenum import CreditMemoStatusEnum, CustomerStatusEnum, InvoiceStatusEnum
+from src.dataenum import (
+    ActionTypeEnum,
+    CreditMemoStatusEnum,
+    CustomerStatusEnum,
+    InvoiceStatusEnum,
+)
 import src.patches  # noqa: F401
 
 
@@ -100,6 +105,8 @@ class Receipt(BaseModel, table=True):
     payment_date: Mapped[datetime]
     amount: Mapped[float] = Field(default=0.0)
     remarks: Mapped[Optional[str]] = Field(default=None)
+    # GL posting is stubbed for the MVP: documents the expected DR/CR lines.
+    gl_post_stub: Mapped[Optional[str]] = Field(default=None)
 
     customer: Mapped[Customer] = Relationship(back_populates="receipts")
     allocations: Mapped[list["ReceiptAllocation"]] = Relationship(
@@ -135,6 +142,23 @@ class CreditMemo(BaseModel, table=True):
     amount: Mapped[float] = Field(default=0.0)
     reason: Mapped[Optional[str]] = Field(default=None)
     status: Mapped[CreditMemoStatusEnum] = Field(default=CreditMemoStatusEnum.draft, index=True)
+    # GL posting is stubbed for the MVP: documents the expected DR/CR lines.
+    gl_post_stub: Mapped[Optional[str]] = Field(default=None)
 
     customer: Mapped[Customer] = Relationship(back_populates="credit_memos")
     invoice: Mapped[Optional[Invoice]] = Relationship(back_populates="credit_memos")
+
+
+class AuditEntry(BaseModel, table=True):
+    """Lightweight audit trail for AR document actions.
+
+    Written via ``src.audit.record_audit``; read-only access for the MVP.
+    """
+
+    __tablename__ = "ar_audits"
+
+    id: Mapped[str] = Field(default_factory=lambda: str(uuid4()), max_length=36, primary_key=True)
+    action: Mapped[ActionTypeEnum] = Field(index=True)
+    entity_type: Mapped[str] = Field(index=True)
+    entity_id: Mapped[str] = Field(index=True)
+    detail: Mapped[Optional[str]] = Field(default=None)

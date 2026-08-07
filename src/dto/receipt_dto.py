@@ -58,6 +58,7 @@ class ReceiptResponseDto(BaseModel):
     amount: float
     unallocated_amount: NonNegativeAmount
     remarks: str | None
+    gl_post_stub: str | None
     allocations: list[ReceiptAllocationResponseDto]
     created_at: datetime
     updated_at: datetime
