@@ -81,12 +81,21 @@ generation breaks at class-creation time.
 
 ## Project structure
 
-- `src/` — app package (`app.py`, `main.py`, `db.py`, `models.py`, `dataenum.py`, `patches.py`)
+- `src/` — app package (`app.py`, `main.py`, `db.py`, `models.py`, `dataenum.py`,
+  `generators.py`, `patches.py`, `mockgen.py`, `cli.py`)
 - `src/dto/` — Pydantic request/response DTOs + shared validators
-- `src/api/v1/` — FastAPI route modules (phase 1)
-- `src/reports/` — fpdf2 PDF generation (phase 2)
-- `tests/` — unit tests today; API tests later
+- `src/api/v1/` — FastAPI route modules (customers, invoices, receipts,
+  credit_memos, reports)
+- `src/reports/` — aging computation + fpdf2 PDF generation (bill, credit memo, aging)
+- `src/frontend.py` + `src/templates/` + `src/static/` — Jinja2 pages + vanilla JS
+- `tests/unit/`, `tests/api/`, `tests/helpers/` — pytest suites
 - `demo/` — reveal.js talk deck for the worktree demo (vendored assets)
+
+## Seeding demo data
+
+```sh
+uv run python3 -m src.cli --customers 8    # deterministic faker seed (default 42)
+```
 
 ## Worktree conventions
 

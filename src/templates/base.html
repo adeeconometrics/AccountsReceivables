@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }} · AR Demo</title>
+  <link rel="stylesheet" href="/static/css/ar.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">AR&nbsp;Demo</div>
+    <nav>
+      {% for key, label in nav.items() %}
+      <a href="/{{ '' if key == 'dashboard' else key }}"
+         class="nav-link {{ 'active' if page == key else '' }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">worktree demo</div>
+  </aside>
+  <main class="content">
+    <header class="page-header">
+      <h1>{{ page_title }}</h1>
+    </header>
+    <div id="toast" class="toast" hidden></div>
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/js/api-service.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
