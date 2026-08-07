@@ -82,3 +82,36 @@ Out of scope: customer portal, dunning, multi-currency, taxes, write-offs.
 4. Mid-demo "prod bug" → hotfix worktree on `main`, merge, show feature worktree untouched.
 5. Run all three servers (ports 8000/8001/8002, distinct `DATABASE_URL`) → three feature states live.
 6. Merge up, `git worktree list` + `prune`/`remove` cleanup.
+
+## Repo cheat sheet
+
+```sh
+git worktree add <path> [-b <branch>] [<commit>]   # new worktree (+ branch)
+git worktree list                                   # all worktrees + branch
+git worktree remove <path>                          # delete a worktree
+git worktree prune                                  # clean stale metadata
+```
+
+Create the demo worktrees as siblings:
+
+```sh
+git worktree add ../worktreedemo-backend -b feature/ar-backend
+git worktree add ../worktreedemo-frontend -b feature/ar-frontend
+git worktree add ../worktreedemo-reports -b feature/ar-reports-fpdf
+git worktree add ../worktreedemo-hotfix main        # emergency fix, no new branch
+```
+
+Per-worktree environments (own port + own SQLite DB):
+
+```sh
+AR_DEMO_PORT=8000 DATABASE_URL=sqlite:///ar_demo.sqlite uv run python3 -m src.main
+AR_DEMO_PORT=8001 DATABASE_URL=sqlite:///ar_demo_2.sqlite uv run python3 -m src.main
+AR_DEMO_PORT=8002 DATABASE_URL=sqlite:///ar_demo_3.sqlite uv run python3 -m src.main
+```
+
+Gotchas to demo: a branch already checked out elsewhere errors ("already used by
+worktree"); deleting a worktree dir without `git worktree remove` leaves stale
+entries fixed by `prune`; new files are per-worktree until merged.
+
+NOTE: `GitWorktrees.md` is the talk draft "Parallelizing Agentic Workflows with
+Git Worktrees" — do not overwrite; add repo-specific commands here instead.
