@@ -73,7 +73,7 @@ def _find_oldest_outstanding(session: Session, customer_id: str) -> list[Invoice
         )
         .order_by(Invoice.due_date.asc())
     )
-    return session.exec(statement).all()
+    return list(session.exec(statement).all())
 
 
 def _auto_allocate(

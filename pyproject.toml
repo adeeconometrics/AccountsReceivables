@@ -21,6 +21,7 @@ dev = [
     "pytest-cov>=4.0.0",
     "ruff>=0.0.270",
     "httpx>=0.28.1",
+    "mypy>=1.13.0",
 ]
 
 [tool.pytest.ini_options]
@@ -37,3 +38,20 @@ addopts = "-v --strict-markers --tb=short -q"
 
 [tool.ruff]
 extend = "ruff.toml"
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = false
+warn_unused_configs = true
+ignore_missing_imports = false
+
+[[tool.mypy.overrides]]
+module = [
+    "sqlmodel.*",
+    "fpdf.*",
+    "faker.*",
+    "typer.*",
+    "jinja2.*",
+    "uvicorn.*",
+]
+ignore_missing_imports = true
