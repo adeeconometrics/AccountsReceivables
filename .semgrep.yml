@@ -1,0 +1,82 @@
+# Semgrep SAST configuration for ArWorktreeDemo.
+# Adapted from TiezAccountingWebApp (auth/RBAC-specific rules dropped:
+# this project excludes auth by design). Registry rules (OWASP baseline)
+# are passed via --config flags in CI/local commands.
+
+rules:
+  # Hardcoded secret fallback in environment variable defaults
+  # Catches: os.getenv("SECRET_KEY", "your-secret-key-change-in-production")
+  - id: hardcoded-secret-fallback
+    patterns:
+      - pattern-either:
+          - pattern: os.getenv($KEY, "$DEFAULT")
+          - pattern: os.environ.get($KEY, "$DEFAULT")
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i)(secret|key|token|password|api_key|auth)
+    message: >
+      Environment variable '$KEY' has a hardcoded fallback value.
+      If the environment variable is not set, this default becomes
+      the actual secret used in production. Remove the fallback
+      and require the variable to be set.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe:
+        - "CWE-798: Use of Hard-coded Credentials"
+      owasp:
+        - "A07:2021 - Identification and Authentication Failures"
+      confidence: HIGH
+
+  # SQL injection via f-string in raw SQL execution
+  # Catches: session.exec_driver_sql(f"...{var}...")
+  - id: sql-injection-fstring-raw-sql
+    patterns:
+      - pattern-either:
+          - pattern: $CONN.exec_driver_sql(f"...{$VAR}...")
+          - pattern: $CONN.exec_driver_sql(f"{$VAR}...")
+          - pattern: $CONN.execute(text(f"...{$VAR}..."))
+    message: >
+      f-string interpolation in raw SQL is vulnerable to SQL injection.
+      Use parameterized queries with text() and bind parameters instead:
+      text("SELECT ... WHERE col = :val"), {"val": value}
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe:
+        - "CWE-89: Improper Neutralization of Special Elements used in an SQL Command"
+      owasp:
+        - "A03:2021 - Injection"
+      confidence: HIGH
+
+  # Insecure CORS configuration with credentials
+  - id: cors-wildcard-with-credentials
+    patterns:
+      - pattern-either:
+          - pattern: |
+              CORSMiddleware(
+                ...,
+                allow_credentials=True,
+                allow_methods=["*"],
+                ...
+              )
+          - pattern: |
+              CORSMiddleware(
+                ...,
+                allow_methods=["*"],
+                ...,
+                allow_credentials=True,
+                ...
+              )
+    message: >
+      CORS configured with wildcard methods and credentials enabled.
+      This allows any HTTP method from cross-origin requests with
+      credentials. Restrict allow_methods to specific methods needed.
+    languages: [python]
+    severity: WARNING
+    metadata:
+      cwe:
+        - "CWE-942: Permissive Cross-domain Policy with Untrusted Domains"
+      owasp:
+        - "A05:2021 - Security Misconfiguration"
+      confidence: HIGH

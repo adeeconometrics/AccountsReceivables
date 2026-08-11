@@ -26,7 +26,7 @@ def render_bill_pdf(invoice: Invoice) -> bytes:
 
     pdf.section_title("Line Items")
     headers = ["No.", "Description", "Qty", "Unit Price", "Amount"]
-    widths = [10, 95, 20, 32, 33]
+    widths = [10.0, 95.0, 20.0, 32.0, 33.0]
     aligns = ["C", "L", "R", "R", "R"]
     rows = [
         [

@@ -91,9 +91,9 @@ def compute_aging(session: Session, as_of: Optional[date] = None) -> AgingReport
         customer = customer_cache.get(invoice.customer_id)
         if customer is None:
             customer = session.get(Customer, invoice.customer_id)
+            if customer is None:
+                continue
             customer_cache[invoice.customer_id] = customer
-        if customer is None:
-            continue
 
         days_overdue = max(0, (effective_as_of - invoice.due_date.date()).days)
         bucket = bucket_for_days(days_overdue)
