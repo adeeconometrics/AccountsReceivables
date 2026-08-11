@@ -29,6 +29,8 @@ async function loadReceipts() {
       </tr>`;
     })
     .join("");
+
+  TableUtils.init("receipts-table");
 }
 
 document.getElementById("receipt-form").addEventListener("submit", async (event) => {

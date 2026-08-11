@@ -31,6 +31,8 @@ async function loadDashboard() {
       </tr>`
     )
     .join("");
+
+  TableUtils.init("aging-table", { order: [[0, "asc"]] });
 }
 
 runAction(loadDashboard);

@@ -4,7 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page_title }} · AR Demo</title>
+  <link rel="preconnect" href="https://cdn.datatables.net" />
+  <link rel="preconnect" href="https://code.jquery.com" />
   <link rel="stylesheet" href="/static/css/ar.css">
+  <!-- DataTables CSS (standalone theme — no bootstrap in this demo) -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css"
+  />
 </head>
 <body>
   <aside class="sidebar">
@@ -37,7 +44,10 @@
       <button type="button" class="btn primary" id="downloadPdfBtn">Download PDF</button>
     </div>
   </dialog>
+  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
   <script src="/static/js/api-service.js"></script>
+  <script src="/static/js/table-utils.js"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -83,6 +83,8 @@ async function loadInvoices() {
       });
     });
   });
+
+  TableUtils.init("invoices-table");
 }
 
 document.getElementById("add-line").addEventListener("click", addLineRow);
@@ -91,12 +93,17 @@ addLineRow();
 document.getElementById("invoice-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   await runAction(async () => {
-    const lines = Array.from(linesTbody.querySelectorAll("tr")).map((row) => ({
-      description: row.querySelector(".line-desc").value.trim(),
-      quantity: Number(row.querySelector(".line-qty").value),
-      unit_price: Number(row.querySelector(".line-price").value),
-      gl_account_code: "4100",
-    }));
+    const lines = Array.from(linesTbody.querySelectorAll("tr")).map((row) => {
+      const quantity = Number(row.querySelector(".line-qty").value);
+      const unit_price = Number(row.querySelector(".line-price").value);
+      return {
+        description: row.querySelector(".line-desc").value.trim(),
+        quantity,
+        unit_price,
+        amount: quantity * unit_price, // recomputed server-side; required by DTO
+        gl_account_code: "4100",
+      };
+    });
     if (lines.some((line) => !line.description || line.quantity <= 0)) {
       throw new Error("Each line needs a description and a positive quantity");
     }

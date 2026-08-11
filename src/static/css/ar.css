@@ -125,10 +125,68 @@ input, select {
 .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn.small { padding: 3px 8px; font-size: 12px; }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+/* DataTables integration — match the demo theme (standalone DataTables theme) */
+
+.dataTables_wrapper { font-size: 13px; }
+
+.dataTables_wrapper .dataTables_filter,
+.dataTables_wrapper .dataTables_length {
+  color: var(--muted);
+}
+
+.dataTables_wrapper .dataTables_filter input,
+.dataTables_wrapper .dataTables_length select {
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
   font-size: 13px;
+  color: var(--text);
+  background: #fff;
+  margin-left: 4px;
+}
+
+.dataTables_wrapper .dataTables_info {
+  color: var(--muted);
+  font-size: 12px;
+  padding-top: 8px;
+}
+
+.dataTables_wrapper .dataTables_paginate {
+  padding-top: 8px;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+  padding: 3px 10px;
+  margin-left: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text) !important;
+  background: #fff !important;
+  box-shadow: none;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.current {
+  background: var(--primary) !important;
+  border-color: var(--primary);
+  color: #fff !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover:not(.current) {
+  background: #eef2f5 !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.disabled {
+  color: var(--muted) !important;
+  opacity: 0.5;
+}
+
+.dataTables_wrapper .dataTables_filter input:focus,
+.dataTables_wrapper .dataTables_length select:focus {
+  outline: none;
+  border-color: var(--primary);
 }
 
 .table th, .table td {
