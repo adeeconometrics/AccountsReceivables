@@ -47,6 +47,7 @@ class CreditMemoResponseDto(BaseModel):
     amount: float
     reason: str | None
     status: CreditMemoStatusEnum
+    gl_post_stub: str | None
     created_at: datetime
     updated_at: datetime
 

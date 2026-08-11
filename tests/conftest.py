@@ -2,15 +2,21 @@
 
 import pytest
 from sqlalchemy import create_engine, event
+from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel
 
 
 @pytest.fixture()
 def db_engine():
-    """In-memory SQLite engine with FK enforcement for each test."""
+    """Shared in-memory SQLite engine with FK enforcement for each test.
+
+    ``StaticPool`` keeps a single connection so every session opened during a
+    test sees the same in-memory database.
+    """
     engine = create_engine(
-        "sqlite:///:memory:",
+        "sqlite://",
         connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
 
     @event.listens_for(engine, "connect")

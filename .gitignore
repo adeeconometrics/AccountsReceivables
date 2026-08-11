@@ -10,3 +10,4 @@ htmlcov/
 *.sqlite-wal
 instance/
 .codebase-memory/
+.coverage

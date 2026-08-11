@@ -77,6 +77,7 @@ def test_credit_memo_response_dto_roundtrip() -> None:
         "amount": 200.0,
         "reason": None,
         "status": CreditMemoStatusEnum.issued,
+        "gl_post_stub": None,
         "created_at": "2026-08-06T00:00:00",
         "updated_at": "2026-08-06T00:00:00",
     }

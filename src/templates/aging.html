@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+  <div class="form-grid">
+    <label>As of <input type="date" id="aging-asof"></label>
+    <div class="form-actions">
+      <button type="button" class="btn" id="aging-refresh">Refresh</button>
+      <button type="button" class="btn" id="aging-pdf">View PDF</button>
+    </div>
+  </div>
+  <h2>By customer</h2>
+  <table class="table" id="aging-summary-table">
+    <thead>
+      <tr>
+        <th>Customer</th>
+        <th class="num">0–30</th>
+        <th class="num">31–60</th>
+        <th class="num">61–90</th>
+        <th class="num">90+</th>
+        <th class="num">Total</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <h2>Outstanding invoices</h2>
+  <table class="table" id="aging-detail-table">
+    <thead>
+      <tr>
+        <th>Invoice</th>
+        <th>Customer</th>
+        <th>Due</th>
+        <th class="num">Days</th>
+        <th>Bucket</th>
+        <th class="num">Balance</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/aging.js"></script>
+{% endblock %}

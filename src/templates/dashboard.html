@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="cards">
+  <div class="card">
+    <div class="card-label">Customers</div>
+    <div class="card-value" id="count-customers">–</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Open Invoices</div>
+    <div class="card-value" id="count-invoices">–</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Total Outstanding</div>
+    <div class="card-value" id="total-outstanding">–</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Overdue</div>
+    <div class="card-value" id="total-overdue">–</div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Aging at a glance</h2>
+  <table class="table" id="aging-table">
+    <thead>
+      <tr>
+        <th>Customer</th>
+        <th class="num">0–30</th>
+        <th class="num">31–60</th>
+        <th class="num">61–90</th>
+        <th class="num">90+</th>
+        <th class="num">Total</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

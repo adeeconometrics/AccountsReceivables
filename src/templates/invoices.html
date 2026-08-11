@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+  <h2>New invoice</h2>
+  <form id="invoice-form">
+    <div class="form-grid">
+      <label>Customer <select id="inv-customer" required></select></label>
+      <label>Invoice date <input type="date" id="inv-date" required></label>
+      <label>Due date <input type="date" id="inv-due" required></label>
+      <label>Remarks <input type="text" id="inv-remarks"></label>
+    </div>
+    <h3>Line items</h3>
+    <table class="table" id="lines-table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th class="num">Qty</th>
+          <th class="num">Unit price</th>
+          <th class="num">Amount</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="form-actions">
+      <button type="button" class="btn" id="add-line">+ Add line</button>
+      <button type="submit" class="btn primary">Create draft</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Invoices</h2>
+  <table class="table" id="invoices-table">
+    <thead>
+      <tr>
+        <th>Number</th>
+        <th>Customer</th>
+        <th>Issued</th>
+        <th>Due</th>
+        <th>Status</th>
+        <th class="num">Total</th>
+        <th class="num">Balance</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/invoices.js"></script>
+{% endblock %}
