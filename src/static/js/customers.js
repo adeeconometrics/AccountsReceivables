@@ -15,6 +15,8 @@ async function loadCustomers() {
       </tr>`
     )
     .join("");
+
+  TableUtils.init("customers-table");
 }
 
 document.getElementById("customer-form").addEventListener("submit", async (event) => {
